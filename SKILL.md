@@ -59,16 +59,25 @@ pip install faster-whisper "av<19" numpy
 > 国内环境还需 `HF_ENDPOINT=https://hf-mirror.com` 与 `HF_HUB_DISABLE_XET=1`
 > （后者是因为 huggingface_hub 默认走 Xet 传输，其域名不可达会报 401）。setup 脚本已写好这两个变量。
 
-文字识别（可选，**只在信息长在字里时才装**）：
+文字识别（可选，**只在信息长在字里时才装**）。**装进独立 venv，别装进系统 Python**：
 
-```bash
-pip install rapidocr_onnxruntime
+```powershell
+python -m venv "$env:USERPROFILE\.video-watch\venv"
+& "$env:USERPROFILE\.video-watch\venv\Scripts\python.exe" -m pip install rapidocr_onnxruntime -i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
-> ⚠️ **会打断 tensorflow-intel**（2026-12-08 实测）：rapidocr 拉 `numpy 2.x` + `opencv-python 5.x`，
-> 而 tensorflow-intel 2.16.1 在 numpy 2 下 import 直接崩：
+之后所有 OCR 都显式调那个解释器，不要 `import rapidocr` 到系统 Python 里：
+
+```powershell
+& "$env:USERPROFILE\.video-watch\venv\Scripts\python.exe" scripts\ocr_pass.py 帧目录\ 结果.jsonl
+```
+
+> ⚠️ **为什么必须隔离**（2026-12-08 实测）：rapidocr 拉 `numpy 2.x` + `opencv-python 5.x`，
+> 而系统里的 tensorflow-intel 2.16.1 在 numpy 2 下 import 直接崩：
 > `ImportError: cannot import name 'umath' … from 'ml_dtypes' / _finfo.py`。
-> 装完若 tensorflow 挂了，回退：`pip install "numpy==1.26.4" "opencv-python==4.10.0.84"`。
+> 早先的做法是装完再回退 `pip install "numpy==1.26.4" "opencv-python==4.10.0.84"`，
+> 但那是「装一次崩一次、再修一次」的循环，而且下次谁 `pip install` 别的包又会被升回去。
+> venv 里 numpy 2.5.5 / cv2 5.1.0 随便它，系统 Python 完全不受影响。
 > 国内环境先配源再装：`pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple`。
 > 另：PowerShell 里用 `>` 重定向 python 的中文输出会写成 UTF-16，读回要依次按 `utf-8-sig → utf-16 → utf-8` 试；内联 `python -c` 带中文和花括号还会被 PowerShell 解析器撕碎，改成写 `.py` 再跑。
 
