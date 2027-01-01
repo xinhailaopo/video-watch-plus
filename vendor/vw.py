@@ -638,7 +638,9 @@ def cmd_sheet(args):
     tile_w = SHEET_PX // cols - 2
     src_info = ffprobe_info(ffmpeg, media)
     print(scale_note(src_info["width"], tile_w))
-    shots = sl["shots"]
+    shots = sl.get("shots")
+    if not isinstance(shots, list):
+        die(f"sheet 需要 plan 产出的 shotlist.json（需含 shots 键），收到的是 {args.shotlist}")
     strip = None
     if args.strip:
         try:
@@ -827,11 +829,11 @@ def build_segments(tl, min_len=4.0):
 
 def tiles_in_range(manifest, start, end):
     hits = []
-    for sh in manifest.get("sheets", []):
-        for t in sh["tiles"]:
+    for sheet_name, entries in (manifest_sections(manifest) or []):
+        for t in entries:
             if start <= t["t"] < end:
                 pos = (f"第{t['row']}行第{t['col']}列" if "row" in t else f"第{t.get('pos')}格")
-                hits.append({"sheet": os.path.basename(sh["sheet"]), "pos": pos,
+                hits.append({"sheet": sheet_name, "pos": pos,
                              "index": t.get("index"), "t": t["t"]})
     return hits
 
