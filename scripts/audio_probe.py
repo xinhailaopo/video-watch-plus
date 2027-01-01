@@ -250,6 +250,8 @@ def verdict(f: dict) -> dict:
 
 # --------------------------------------------------------------------------- #
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(
         description="声学侦察：判断音轨里是语音、音乐还是静音（不做识别）")
     ap.add_argument("media", help="视频或音频文件")
